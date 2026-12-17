@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>好厝邊｜每天來窗邊坐一下</title>
+<meta name="description" content="給獨居長輩的每日陪伴網頁：看看窗外的天色、幫茉莉花澆水、摸摸貓、掀開日曆看一句好話、深呼吸和翻牌小遊戲。">
+<meta name="theme-color" content="#1e5b50">
+<link rel="icon" href="graph/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 中文字型：霞鶩文楷（標題、日曆）＋ 思源黑體（內文） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&amp;family=Noto+Sans+TC:wght@500;700&amp;display=swap">
+<!-- 5.4 圖示字型：Google Material Symbols（只載入用到的圖示） -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,500,0,0&amp;icon_names=add_a_photo,call,pets,refresh,self_improvement,text_increase,volume_up,water_drop&amp;display=block">
+<!-- External CSS：版面與樣式都在 style.css -->
+<link rel="stylesheet" href="style.css">
+<script>
+document.documentElement.classList.add('js', 'is-instant');
+/* 先判斷字級設定，避免畫面閃一下 */
+try { if (localStorage.getItem('hcb-size') === 'large') document.documentElement.classList.add('fs-large'); } catch (e) {}
+/* 破圖容錯：圖片載入失敗時，換成深藍底色的佔位圖，alt 文字仍然保留 */
+function imgFallback(img) {
+  img.onerror = null;
+  img.classList.add('img-fallback');
+  img.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120"><rect width="160" height="120" fill="#22384a"/><rect x="50" y="30" width="60" height="50" rx="4" fill="none" stroke="#9fb6c8" stroke-width="5"/><path d="M80 30v50M50 55h60" stroke="#9fb6c8" stroke-width="4"/></svg>');
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+
+<header class="topbar">
+  <a class="brand" href="./">
+    <!-- 5.1 SVG 圖示：viewBox 0 0 24 24、線寬 1.75、圓角端點、currentColor -->
+    <svg class="icon brand-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <rect x="3.5" y="3.5" width="17" height="17" rx="2"/>
+      <path d="M3.5 7.5q2.1 2.2 4.25 0t4.25 0t4.25 0t4.25 0M12 7.5v13M3.5 14h17"/>
+    </svg>
+    <span class="brand-name">好厝邊</span>
+  </a>
+  <div class="tools">
+    <button class="tool" id="btn-size" type="button" aria-pressed="false">
+      <span class="material-symbols-outlined" aria-hidden="true">text_increase</span><span class="tool-label">字放大</span>
+    </button>
+    <button class="tool" id="btn-read" type="button">
+      <span class="material-symbols-outlined" aria-hidden="true">volume_up</span><span class="tool-label">唸給我聽</span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- 白牆：窗戶、窗台、日曆 -->
+  <section class="room" aria-label="窗邊">
+    <div class="window-col">
+      <div class="window" id="window">
+        <!-- 5.2 HTML5 canvas：窗外天色與白天的蒲公英、晚上的星星和螢火蟲 -->
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <!-- 文字用 HTML 疊在畫布上，可以選取、也唸得出來 -->
+        <div class="window-text">
+          <p class="clock" id="clock">　</p>
+          <h1 class="greet" id="greet">您好，今天也慢慢來。</h1>
+        </div>
+        <!-- 5.1 SVG ＋ 5.5 線條動畫：鐵窗花、窗框、客家花布窗簾 -->
+        <svg class="window-art" viewBox="0 0 600 450" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="hakka" width="36" height="36" patternUnits="userSpaceOnUse">
+        <rect width="36" height="36" fill="#c2362e"/>
+        <g fill="#f7b6b1"><circle cx="11" cy="6.5" r="4"/><circle cx="15.3" cy="9.6" r="4"/><circle cx="13.6" cy="14.6" r="4"/><circle cx="8.4" cy="14.6" r="4"/><circle cx="6.7" cy="9.6" r="4"/></g>
+        <circle cx="11" cy="11" r="2.6" fill="#f3c64a"/>
+        <g fill="#fbe3d6"><circle cx="29" cy="26" r="2.6"/><circle cx="31.8" cy="28.1" r="2.6"/><circle cx="30.7" cy="31.3" r="2.6"/><circle cx="27.3" cy="31.3" r="2.6"/><circle cx="26.2" cy="28.1" r="2.6"/></g>
+        <circle cx="29" cy="29" r="1.6" fill="#f3c64a"/>
+        <ellipse cx="27" cy="9" rx="5.5" ry="2.4" transform="rotate(-35 27 9)" fill="#2f7a4f"/>
+        <ellipse cx="7" cy="28" rx="5.5" ry="2.4" transform="rotate(30 7 28)" fill="#2f7a4f"/>
+      </pattern>
+      <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".28"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g class="iron">
+      <path d="M18 246H582 M18 418H582" pathLength="1"/>
+      <path d="M42 246V432 M90 246V432 M138 246V432 M186 246V432 M234 246V432 M282 246V432 M330 246V432 M378 246V432 M426 246V432 M474 246V432 M522 246V432 M570 246V432" pathLength="1"/>
+      <path d="M42 246A24 24 0 0 1 90 246 M90 246A24 24 0 0 1 138 246 M138 246A24 24 0 0 1 186 246 M186 246A24 24 0 0 1 234 246 M234 246A24 24 0 0 1 282 246 M282 246A24 24 0 0 1 330 246 M330 246A24 24 0 0 1 378 246 M378 246A24 24 0 0 1 426 246 M426 246A24 24 0 0 1 474 246 M474 246A24 24 0 0 1 522 246 M522 246A24 24 0 0 1 570 246" pathLength="1"/>
+      <path d="M42 392c10 -14 38 -14 48 0 M138 392c10 -14 38 -14 48 0 M234 392c10 -14 38 -14 48 0 M330 392c10 -14 38 -14 48 0 M426 392c10 -14 38 -14 48 0 M522 392c10 -14 38 -14 48 0 M90 392c10 14 38 14 48 0 M186 392c10 14 38 14 48 0 M282 392c10 14 38 14 48 0 M378 392c10 14 38 14 48 0 M474 392c10 14 38 14 48 0" pathLength="1"/>
+      <circle cx="114" cy="338" r="34" pathLength="1"/>
+      <circle cx="114" cy="338" r="7" pathLength="1"/>
+      <ellipse cx="114" cy="321" rx="6.5" ry="11" transform="rotate(0 114 338)" pathLength="1"/>
+      <ellipse cx="114" cy="321" rx="6.5" ry="11" transform="rotate(90 114 338)" pathLength="1"/>
+      <ellipse cx="114" cy="321" rx="6.5" ry="11" transform="rotate(180 114 338)" pathLength="1"/>
+      <ellipse cx="114" cy="321" rx="6.5" ry="11" transform="rotate(270 114 338)" pathLength="1"/>
+      <path d="M114 312q5 -4 0 -8" transform="rotate(45 114 338)" pathLength="1"/>
+      <path d="M114 312q5 -4 0 -8" transform="rotate(135 114 338)" pathLength="1"/>
+      <path d="M114 312q5 -4 0 -8" transform="rotate(225 114 338)" pathLength="1"/>
+      <path d="M114 312q5 -4 0 -8" transform="rotate(315 114 338)" pathLength="1"/>
+      <circle cx="300" cy="338" r="34" pathLength="1"/>
+      <circle cx="300" cy="338" r="7" pathLength="1"/>
+      <ellipse cx="300" cy="321" rx="6.5" ry="11" transform="rotate(0 300 338)" pathLength="1"/>
+      <ellipse cx="300" cy="321" rx="6.5" ry="11" transform="rotate(90 300 338)" pathLength="1"/>
+      <ellipse cx="300" cy="321" rx="6.5" ry="11" transform="rotate(180 300 338)" pathLength="1"/>
+      <ellipse cx="300" cy="321" rx="6.5" ry="11" transform="rotate(270 300 338)" pathLength="1"/>
+      <path d="M300 312q5 -4 0 -8" transform="rotate(45 300 338)" pathLength="1"/>
+      <path d="M300 312q5 -4 0 -8" transform="rotate(135 300 338)" pathLength="1"/>
+      <path d="M300 312q5 -4 0 -8" transform="rotate(225 300 338)" pathLength="1"/>
+      <path d="M300 312q5 -4 0 -8" transform="rotate(315 300 338)" pathLength="1"/>
+      <circle cx="486" cy="338" r="34" pathLength="1"/>
+      <circle cx="486" cy="338" r="7" pathLength="1"/>
+      <ellipse cx="486" cy="321" rx="6.5" ry="11" transform="rotate(0 486 338)" pathLength="1"/>
+      <ellipse cx="486" cy="321" rx="6.5" ry="11" transform="rotate(90 486 338)" pathLength="1"/>
+      <ellipse cx="486" cy="321" rx="6.5" ry="11" transform="rotate(180 486 338)" pathLength="1"/>
+      <ellipse cx="486" cy="321" rx="6.5" ry="11" transform="rotate(270 486 338)" pathLength="1"/>
+      <path d="M486 312q5 -4 0 -8" transform="rotate(45 486 338)" pathLength="1"/>
+      <path d="M486 312q5 -4 0 -8" transform="rotate(135 486 338)" pathLength="1"/>
+      <path d="M486 312q5 -4 0 -8" transform="rotate(225 486 338)" pathLength="1"/>
+      <path d="M486 312q5 -4 0 -8" transform="rotate(315 486 338)" pathLength="1"/>
+    </g>
+    <path d="M60 432 236 18h44L104 432Z" fill="url(#shine)"/>
+    <path class="win-frame" fill-rule="evenodd" d="M0 0H600V450H0Z M18 18V432H582V18Z"/>
+    <path class="valance" d="M18 18H582V62Q558.5 78 535.0 62Q511.5 78 488.0 62Q464.5 78 441.0 62Q417.5 78 394.0 62Q370.5 78 347.0 62Q323.5 78 300.0 62Q276.5 78 253.0 62Q229.5 78 206.0 62Q182.5 78 159.0 62Q135.5 78 112.0 62Q88.5 78 65.0 62Q41.5 78 18.0 62Z"/>
+    <path class="valance-hem" d="M582 62Q558.5 78 535.0 62Q511.5 78 488.0 62Q464.5 78 441.0 62Q417.5 78 394.0 62Q370.5 78 347.0 62Q323.5 78 300.0 62Q276.5 78 253.0 62Q229.5 78 206.0 62Q182.5 78 159.0 62Q135.5 78 112.0 62Q88.5 78 65.0 62Q41.5 78 18.0 62"/>
+    <rect class="rod" x="6" y="10" width="588" height="12" rx="6"/>
+  </svg>
+      </div>
+
+      <div class="sill">
+        <figure class="sill-item plant-item">
+          <svg id="plant" class="plant-art" viewBox="0 0 160 210" role="img" aria-labelledby="plant-title">
+            <title id="plant-title">窗台上的茉莉花</title>
+            <g class="can" aria-hidden="true">
+              <path class="can-spout" d="M112 40 92 26"/>
+              <circle class="can-metal" cx="90" cy="25" r="4.5"/>
+              <rect class="can-metal" x="110" y="30" width="36" height="26" rx="5"/>
+              <path class="can-handle" d="M118 30q11-13 22 0M146 35q12 8 0 18"/>
+            </g>
+            <g class="drops" aria-hidden="true">
+              <path class="drop" d="M84 34q-3 6 0 8q3-2 0-8z"/>
+              <path class="drop" d="M78 38q-3 6 0 8q3-2 0-8z"/>
+              <path class="drop" d="M90 40q-3 6 0 8q3-2 0-8z"/>
+            </g>
+            <path id="stem" class="stem" d="M80 150C78 124 84 104 80 76 77 60 82 48 80 38" pathLength="1"/>
+            <path class="leaf" data-stage="0" data-until="0" d="M80 135c-7-8-17-8-22 0 6 6 16 6 22 0zM80 135c7-8 17-8 22 0-6 6-16 6-22 0z" pathLength="1"/>
+            <path class="leaf" data-stage="1" d="M80 132c-10-8-26-8-34 2 10 8 26 7 34-2z" pathLength="1"/>
+            <path class="leaf" data-stage="1" d="M80 126c10-9 26-9 34 1-10 8-26 8-34-1z" pathLength="1"/>
+            <path class="leaf" data-stage="2" d="M80 108c-10-8-24-8-31 2 9 7 23 7 31-2z" pathLength="1"/>
+            <path class="leaf" data-stage="2" d="M81 100c9-8 23-8 30 2-9 7-22 7-30-2z" pathLength="1"/>
+            <path class="leaf" data-stage="3" d="M79 82c-8-7-20-7-26 2 8 6 19 6 26-2z" pathLength="1"/>
+            <path class="leaf" data-stage="3" d="M81 74c8-7 20-7 26 2-8 6-19 6-26-2z" pathLength="1"/>
+            <path class="twig" data-stage="5" d="M80 86C72 82 64 78 57 72" pathLength="1"/>
+            <path class="twig" data-stage="6" d="M80 80C90 76 98 72 104 66" pathLength="1"/>
+            <ellipse class="bud" data-stage="4" data-until="4" cx="80" cy="33" rx="5" ry="8"/>
+            <ellipse class="bud" data-stage="5" data-until="5" cx="56" cy="69" rx="4" ry="6.5"/>
+            <g class="flower" data-stage="5" transform="translate(80 33)">
+              <g class="bloom"><ellipse cx="0" cy="-7" rx="4.3" ry="7.6"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(72)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(144)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(216)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(288)"/><circle class="flower-heart" r="2.8"/></g>
+            </g>
+            <g class="flower" data-stage="6" transform="translate(56 69) scale(.82)">
+              <g class="bloom"><ellipse cx="0" cy="-7" rx="4.3" ry="7.6"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(72)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(144)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(216)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(288)"/><circle class="flower-heart" r="2.8"/></g>
+            </g>
+            <g class="flower" data-stage="7" transform="translate(105 64) scale(.78)">
+              <g class="bloom"><ellipse cx="0" cy="-7" rx="4.3" ry="7.6"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(72)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(144)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(216)"/><ellipse cx="0" cy="-7" rx="4.3" ry="7.6" transform="rotate(288)"/><circle class="flower-heart" r="2.8"/></g>
+            </g>
+            <path class="scent" data-stage="7" d="M72 18c-4-5 4-8 0-13M86 16c-4-5 4-8 0-13M112 46c-4-5 4-8 0-13" pathLength="1"/>
+            <ellipse class="soil" cx="80" cy="147" rx="38" ry="5"/>
+            <path class="pot" d="M44 150h72l-8 52q-28 6-56 0z"/>
+            <rect class="pot-rim" x="38" y="142" width="84" height="12" rx="5"/>
+            <path class="pot-blue" d="M52 168q5-6 10 0t10 0 10 0 10 0 10 0 10 0M58 190h44"/>
+            <g class="pot-blue-fill" transform="translate(80 180)"><circle r="2.4"/><circle cx="-6" r="2"/><circle cx="6" r="2"/><circle cy="-6" r="2"/><circle cy="6" r="2"/></g>
+          </svg>
+          <figcaption class="sill-note" id="plant-note" aria-live="polite">茉莉花今天還沒喝水。</figcaption>
+          <button class="btn" id="btn-water" type="button"><span class="material-symbols-outlined" aria-hidden="true">water_drop</span>幫它澆水</button>
+        </figure>
+
+        <figure class="sill-item cat-item">
+          <svg id="cat" class="cat-art" viewBox="0 0 200 192" role="img" aria-labelledby="cat-title">
+            <title id="cat-title">窗台上的橘貓阿咪</title>
+            <path class="cat-tail" d="M138 170c40 2 52-36 28-52"/>
+            <g class="cat-body-g">
+              <path class="cat-fur" d="M58 186c-10-54 12-82 42-82s52 28 42 82z"/>
+              <path class="cat-cream" d="M86 186c-2-36 6-52 14-52s16 16 14 52z"/>
+              <ellipse class="cat-cream" cx="84" cy="186" rx="12" ry="6"/>
+              <ellipse class="cat-cream" cx="116" cy="186" rx="12" ry="6"/>
+              <g class="cat-head">
+                <path class="cat-fur" d="M64 64 66 26l28 20zM136 64l-2-38-28 20z"/>
+                <path class="cat-ear-in" d="M70 56l1-18 15 11zM130 56l-1-18-15 11z"/>
+                <ellipse class="cat-fur" cx="100" cy="80" rx="44" ry="38"/>
+                <path class="cat-stripe" d="M92 46l3 11M100 44v13M108 46l-3 11"/>
+                <g class="eyes-open"><ellipse cx="84" cy="80" rx="5.5" ry="7.5"/><ellipse cx="116" cy="80" rx="5.5" ry="7.5"/><circle class="eye-shine" cx="86" cy="77" r="1.8"/><circle class="eye-shine" cx="118" cy="77" r="1.8"/></g>
+                <path class="eyes-closed" d="M78 81q6 5 12 0M110 81q6 5 12 0"/>
+                <path class="eyes-happy" d="M78 82q6-7 12 0M110 82q6-7 12 0"/>
+                <ellipse class="cat-blush" cx="72" cy="94" rx="7" ry="4"/>
+                <ellipse class="cat-blush" cx="128" cy="94" rx="7" ry="4"/>
+                <path class="cat-nose" d="M96 90h8l-4 5z"/>
+                <path class="cat-line" d="M100 95q-4 6-9 3M100 95q4 6 9 3M62 90H44M62 96l-16 5M138 90h18M138 96l16 5"/>
+              </g>
+            </g>
+            <g class="hearts" aria-hidden="true">
+              <path class="heart" d="M60 40c-4-6-12-2-10 4 2 5 10 9 10 9s8-4 10-9c2-6-6-10-10-4z"/>
+              <path class="heart" d="M100 22c-4-6-12-2-10 4 2 5 10 9 10 9s8-4 10-9c2-6-6-10-10-4z"/>
+              <path class="heart" d="M140 38c-4-6-12-2-10 4 2 5 10 9 10 9s8-4 10-9c2-6-6-10-10-4z"/>
+            </g>
+            <g class="zzz" aria-hidden="true"><text x="140" y="44">Z</text><text x="154" y="30">z</text><text x="166" y="18">z</text></g>
+          </svg>
+          <figcaption class="sill-note" id="cat-note" aria-live="polite">阿咪在窗邊陪您。</figcaption>
+          <button class="btn" id="btn-pet" type="button"><span class="material-symbols-outlined" aria-hidden="true">pets</span>摸摸阿咪</button>
+        </figure>
+      </div>
+    </div>
+
+    <!-- 撕日曆：5.3 CSS 幾何（裝訂條、紙張、鋸齒撕邊 clip-path） -->
+    <aside class="calendar" aria-label="今天的日曆">
+      <div class="cal-binding" aria-hidden="true"></div>
+      <div class="cal-pad" id="cal-pad">
+        <div class="cal-back" id="cal-back">
+          <p class="cal-small">今天的一句話</p>
+          <p class="saying" id="saying">　</p>
+          <p class="saying-meaning" id="saying-meaning">　</p>
+        </div>
+        <div class="cal-front" id="cal-front">
+          <p class="cal-top"><span id="cal-month">　</span><span id="cal-week">　</span></p>
+          <p class="cal-day" id="cal-day">　</p>
+          <p class="cal-lunar" id="cal-lunar">　</p>
+        </div>
+      </div>
+      <button class="btn btn-quiet" id="btn-flip" type="button" aria-expanded="false" aria-controls="cal-back">掀開日曆，看今天的一句話</button>
+    </aside>
+  </section>
+
+  <!-- 綠色護牆：今天的小事與活動 -->
+  <div class="wainscot">
+    <div class="wainscot-inner">
+      <section class="memo" aria-labelledby="today-title">
+        <h2 id="today-title">今天的三件小事</h2>
+        <ul class="tasks">
+          <li class="task" data-task="water">
+            <svg class="check" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <circle class="check-base" cx="50" cy="50" r="40"/>
+              <circle class="check-ring" cx="50" cy="50" r="40" pathLength="1"/>
+              <path class="check-tick" d="M30 52 45 66 72 36" pathLength="1"/>
+            </svg>
+            <span class="task-text">幫茉莉花澆水</span>
+            <span class="visually-hidden task-state">還沒做</span>
+          </li>
+          <li class="task" data-task="breathe">
+            <svg class="check" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <circle class="check-base" cx="50" cy="50" r="40"/>
+              <circle class="check-ring" cx="50" cy="50" r="40" pathLength="1"/>
+              <path class="check-tick" d="M30 52 45 66 72 36" pathLength="1"/>
+            </svg>
+            <span class="task-text">跟著圓圈深呼吸三次</span>
+            <span class="visually-hidden task-state">還沒做</span>
+          </li>
+          <li class="task" data-task="talk">
+            <svg class="check" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <circle class="check-base" cx="50" cy="50" r="40"/>
+              <circle class="check-ring" cx="50" cy="50" r="40" pathLength="1"/>
+              <path class="check-tick" d="M30 52 45 66 72 36" pathLength="1"/>
+            </svg>
+            <span class="task-text">和一個人說說話：家人、朋友或鄰居都好</span>
+            <span class="visually-hidden task-state">還沒做</span>
+            <button class="btn btn-small" id="btn-talked" type="button">我說過話了</button>
+          </li>
+        </ul>
+        <div class="stamp" id="stamp" aria-hidden="true"><span>今天<br>很棒</span></div>
+        <p class="visually-hidden" id="today-status" aria-live="polite"></p>
+      </section>
+
+      <section class="breathe" aria-labelledby="breathe-title">
+        <h2 id="breathe-title">一起深呼吸</h2>
+        <p class="lead">跟著圓圈，慢慢吸氣、慢慢吐氣，做三次就好。</p>
+        <div class="breath-stage">
+          <!-- 5.5 向量動態：圓圈隨呼吸放大縮小 -->
+          <svg class="breath-art" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+            <circle class="breath-guide" cx="120" cy="120" r="108"/>
+            <circle class="breath-ball" id="breath-ball" cx="120" cy="120" r="62"/>
+          </svg>
+          <p class="breath-word" id="breath-word" aria-hidden="true">準備</p>
+        </div>
+        <p class="breath-status" id="breath-status" aria-live="polite">準備好了，就按「開始」。</p>
+        <button class="btn" id="btn-breathe" type="button"><span class="material-symbols-outlined" aria-hidden="true">self_improvement</span><span id="breathe-label">開始</span></button>
+      </section>
+
+      <section class="game" aria-labelledby="game-title">
+        <h2 id="game-title">翻牌找一對</h2>
+        <p class="lead">翻開兩張牌，圖案一樣就留下來。慢慢來，不用比快。</p>
+        <div class="cards" id="cards"></div>
+        <p class="game-msg" id="game-msg" aria-live="polite"></p>
+        <button class="btn btn-quiet" id="btn-again" type="button"><span class="material-symbols-outlined" aria-hidden="true">refresh</span>重新洗牌</button>
+      </section>
+
+      <section class="family" aria-labelledby="family-title">
+        <h2 id="family-title">想念的人，想念的地方</h2>
+        <p class="lead">放一張家人的照片在牆上。照片只存在這台手機或電腦裡，不會上傳。</p>
+        <div class="wall-photos">
+          <figure class="frame">
+            <!-- 5.3 CSS 幾何：圓形相框（border-radius）＋ 掛繩（clip-path） -->
+            <div class="frame-ring"><img id="photo-1" src="graph/person.svg" alt="家人的照片（還沒放照片）" width="200" height="200" onerror="imgFallback(this)"></div>
+            <figcaption>
+              <label class="btn btn-small" for="file-1"><span class="material-symbols-outlined" aria-hidden="true">add_a_photo</span>放照片</label>
+              <input class="visually-hidden" type="file" id="file-1" accept="image/*" data-slot="1">
+            </figcaption>
+          </figure>
+          <figure class="frame frame-b">
+            <div class="frame-ring"><img id="photo-2" src="graph/person.svg" alt="家人的照片（還沒放照片）" width="200" height="200" onerror="imgFallback(this)"></div>
+            <figcaption>
+              <label class="btn btn-small" for="file-2"><span class="material-symbols-outlined" aria-hidden="true">add_a_photo</span>放照片</label>
+              <input class="visually-hidden" type="file" id="file-2" accept="image/*" data-slot="2">
+            </figcaption>
+          </figure>
+          <figure class="postcard">
+            <!-- 5.3 clip-path：右下角斜切的明信片 -->
+            <img src="graph/hualien_view.jpg" alt="花蓮慈濟大學中庭，白色建築後面是青翠的中央山脈" width="960" height="640" loading="lazy" onerror="imgFallback(this)">
+            <figcaption>花蓮的山，今天也很美。<span class="credit-line">照片：木漢德 攝</span></figcaption>
+          </figure>
+        </div>
+        <p class="photo-msg" id="photo-msg" aria-live="polite">想他們的時候，就打個電話吧。</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- 磨石子地板：求助專線（5.4 圖示字型） -->
+<footer class="floor">
+  <div class="floor-inner">
+    <h2 id="help-title">想找人說說話</h2>
+    <ul class="lines" aria-labelledby="help-title">
+      <li>
+        <span class="material-symbols-outlined" aria-hidden="true">call</span>
+        <span class="line-text"><a href="tel:1925"><span class="line-name">安心專線</span><strong>1925</strong></a><span class="line-when">24 小時都有人接</span></span>
+      </li>
+      <li>
+        <span class="material-symbols-outlined" aria-hidden="true">call</span>
+        <span class="line-text"><a href="tel:0800228585"><span class="line-name">老朋友專線</span><strong>0800-228-585</strong></a><span class="line-when">週一到週五 8:30–12:00、13:00–17:30，免付費</span></span>
+      </li>
+      <li>
+        <span class="material-symbols-outlined" aria-hidden="true">call</span>
+        <span class="line-text"><a href="tel:1966"><span class="line-name">長照專線</span><strong>1966</strong></a><span class="line-when">週一到週五 8:30–12:00、13:30–17:30</span></span>
+      </li>
+    </ul>
+    <p class="emergency">身體不舒服或跌倒了，請馬上打 <a href="tel:119"><strong>119</strong></a>。</p>
+    <p class="privacy">這個網站不用登入，也不會收集您的資料。澆花、照片這些紀錄，只存在您這台手機或電腦裡。</p>
+
+    <details class="about">
+      <summary>給同學看：這個作品用到的五種向量技術</summary>
+      <ul class="tech">
+        <li><strong>SVG</strong>：鐵窗花、窗框、客家花布窗簾（SVG pattern）、茉莉花、橘貓阿咪、翻牌圖案，以及上方的小圖示（viewBox 0 0 24 24、線寬 1.75、圓角端點、currentColor）。</li>
+        <li><strong>HTML5 canvas</strong>：窗外的天空。白天飄蒲公英、傍晚有金色光點、晚上有星星和螢火蟲；粒子不超過 60 顆，用 requestAnimationFrame 播放，並處理視窗縮放與 devicePixelRatio。時間和問候語是疊在畫布上的 HTML 文字。</li>
+        <li><strong>CSS 幾何與裁切</strong>：撕日曆的裝訂條與鋸齒撕邊（clip-path）、「今天很棒」紅色印章（border-radius）、花磚牌背、圓形相框與掛繩、右下角斜切的明信片。</li>
+        <li><strong>圖示字型</strong>：Google Material Symbols，用在按鈕和這一區的電話圖示，大小與顏色都用 CSS 控制；手機上會改成直向排列。</li>
+        <li><strong>向量動態</strong>：打開網頁時鐵窗花一筆一筆畫出來；完成小事時先畫圓圈再畫勾（stroke-dasharray／stroke-dashoffset）；澆水後新葉子和花慢慢長出來。手機開啟「減少動態效果」時，直接顯示完成的畫面。</li>
+      </ul>
+      <p class="demo-title">課堂展示用：</p>
+      <div class="demo">
+        <button class="btn btn-small" type="button" data-demo="night">看晚上的窗外</button>
+        <button class="btn btn-small" type="button" data-demo="day">看白天的窗外</button>
+        <button class="btn btn-small" type="button" data-demo="grow">讓茉莉花長大一天</button>
+        <button class="btn btn-small" type="button" data-demo="reset">清除這台裝置上的紀錄</button>
+      </div>
+    </details>
+
+    <p class="credit">CH07-6 創意設計作品，慈濟大學經營管理學系 木漢德（Muhammad Abdula）。<br>課程作業，非官方網站。</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
